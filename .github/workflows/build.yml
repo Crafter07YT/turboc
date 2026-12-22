@@ -1,0 +1,28 @@
+name: Build APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o turboc.zip
+      - name: Build the C interpreter
+        run: |
+          git clone --depth 1 https://github.com/jpoirier/picoc.git
+          echo '#include <stdio.h>' > picoc/nobuffer.c
+          echo '__attribute__((constructor)) static void nb(void) { setvbuf(stdout, 0, _IONBF, 0); }' >> picoc/nobuffer.c
+          TOOLS=$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+          for pair in arm64-v8a:aarch64-linux-android29 armeabi-v7a:armv7a-linux-androideabi29; do
+            out=app/src/main/jniLibs/${pair%:*}
+            mkdir -p $out
+            (cd picoc && $TOOLS/${pair#*:}-clang -O2 -std=gnu11 -w -Wno-error=implicit-function-declaration \
+              -Wno-error=int-conversion -DUNIX_HOST *.c platform/*_unix.c cstdlib/*.c -lm -o ../$out/libpicoc.so)
+          done
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with: { name: TurboC, path: app/build/outputs/apk/debug/app-debug.apk }
+
