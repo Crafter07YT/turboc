@@ -22,4 +22,4 @@ jobs:
             mkdir -p $out
             (cd picoc && $TOOLS/${pair#*:}-clang -O2 -std=gnu11 -w -I. -include fix.h -Wno-error=implicit-function-declaration -Wno-error=int-conversion -DUNIX_HOST *.c platform/*_unix.c cstdlib/*.c -lm -o ../$out/libpicoc.so)
           done
-      - uses: actions/setup-java@
+            - uses: actions/setup-java@v4
